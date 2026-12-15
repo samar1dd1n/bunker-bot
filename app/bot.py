@@ -29,7 +29,8 @@ TEXTS = {
                  "2. Har raundda har kim bitta kartasini ochadi (1-raundda — kasb).\n"
                  "3. Muhokamadan so'ng ovoz beriladi — eng ko'p ovoz olgan o'yinchi chiqariladi.\n"
                  "4. Durang bo'lsa — tenglashganlar orasida qayta ovoz beriladi.\n"
-                 "5. Bunkerga o'yinchilarning 25 foizi kiradi (4 kishigacha — yarmi). Shuncha o'yinchi qolganda o'yin tugaydi.",
+                 "★ Har kimda bitta maxsus karta bor, uni o'yinda bir marta ishlatish mumkin.\n"
+                 "5. Bunkerga 9 kishigacha bo'lsa 2 kishi, 10 va undan ko'p bo'lsa — yarmi kiradi. Shuncha o'yinchi qolganda o'yin tugaydi.",
         "no_url": "⚠️ WEBAPP_URL sozlanmagan. .env faylini tekshiring.",
         "no_room": "Bunday xona topilmadi yoki o'yin tugagan. Yangi xona oching 👇",
     },
@@ -44,7 +45,8 @@ TEXTS = {
                  "2. Каждый раунд все открывают по одной карте (в 1-м раунде — профессию).\n"
                  "3. После обсуждения голосование — игрок с большинством голосов выбывает.\n"
                  "4. При ничьей — переголосование между лидерами.\n"
-                 "5. В бункер попадают 25% игроков (до 4 игроков — половина). Игра заканчивается, когда их остаётся столько.",
+                 "★ У каждого есть особая карта, её можно использовать один раз за игру.\n"
+                 "5. В бункер попадают 2 игрока (до 9 игроков) или половина (10 и больше). Игра заканчивается, когда их остаётся столько.",
         "no_url": "⚠️ WEBAPP_URL не настроен. Проверьте файл .env.",
         "no_room": "Комната не найдена или игра закончилась. Создайте новую 👇",
     },
@@ -59,7 +61,8 @@ TEXTS = {
                  "2. Each round everyone reveals one card (profession in round 1).\n"
                  "3. After discussion, everyone votes — the player with most votes is out.\n"
                  "4. On a tie, the tied players face a re-vote.\n"
-                 "5. 25% of players get into the bunker (half, with 4 or fewer). The game ends when that many are left.",
+                 "★ Everyone has one special card, usable once per game.\n"
+                 "5. 2 players get into the bunker (up to 9 players) or half (10 or more). The game ends when that many are left.",
         "no_url": "⚠️ WEBAPP_URL is not set. Check your .env file.",
         "no_room": "Room not found or the game is over. Create a new one 👇",
     },

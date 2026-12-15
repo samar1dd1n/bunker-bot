@@ -18,6 +18,14 @@ OFFLINE_GRACE_SECONDS = 15 * 60  # o'yinchi shuncha vaqt oflayn bo'lsa — xonad
 ABANDONED_ROOM_SECONDS = 20 * 60 # hech kim onlayn bo'lmagan xona shuncha vaqtdan keyin o'chiriladi
 
 
+def clean_name(raw) -> str | None:
+    """Nik: 2–20 belgi, ortiqcha bo'shliqlar va boshqaruv belgilari olib tashlanadi."""
+    if not isinstance(raw, str):
+        return None
+    name = " ".join("".join(ch for ch in raw if ch.isprintable()).split())[:20]
+    return name if len(name) >= 2 else None
+
+
 class Conn:
     def __init__(self, ws: WebSocket, user: dict):
         self.ws = ws
@@ -113,7 +121,10 @@ class Hub:
         room = self._room_of(uid)
         if not room:
             return
+        who = room.players[uid].name if uid in room.players else uid
         empty = room.leave(uid)
+        if explicit:
+            log.info("room %s: %s chiqib ketdi", room.code, who)
         if explicit or uid not in room.players:
             self.user_room.pop(uid, None)
         room.check_vote()
@@ -128,8 +139,10 @@ class Hub:
     # ---------- buyruqlar ----------
     async def handle(self, conn: Conn, msg: dict):
         uid = conn.user["id"]
-        name = conn.user["name"][:32]
         t = msg.get("type")
+        if t in ("create", "join", "rename") and msg.get("name") is not None and not clean_name(msg.get("name")):
+            raise GameError("bad_name")
+        name = clean_name(msg.get("name")) or conn.user["name"][:20]
 
         if t == "lang":
             if msg.get("lang") in ("uz", "ru", "en"):
@@ -165,6 +178,7 @@ class Hub:
                 await self._leave(uid)
             room.join(uid, name)
             self.user_room[uid] = code
+            log.info("room %s: %s kirdi (%d kishi)", code, room.players[uid].name, len(room.players))
             await self.broadcast(room)
             return
 
@@ -176,6 +190,11 @@ class Hub:
         room = self._room_of(uid)
         if not room:
             raise GameError("not_in_room")
+
+        if t == "rename":
+            room.rename(uid, name)
+            await self.broadcast(room)
+            return
 
         if t == "chat":
             now = time.time()
@@ -189,12 +208,16 @@ class Hub:
 
         if t == "start":
             room.start(uid)
+            log.info("room %s: o'yin boshlandi, %d o'yinchi, %d joy", room.code, len(room.players), room.seats)
         elif t == "reveal":
             room.reveal(uid, str(msg.get("attr")))
         elif t == "start_vote":
             room.start_vote(uid)
         elif t == "vote":
             room.vote(uid, int(msg.get("target", 0)))
+        elif t == "special":
+            res = room.use_special(uid, msg.get("target"), msg.get("attr"))
+            log.info("room %s: %s maxsus kartani ishlatdi: %s", room.code, room.players[uid].name, res.get("card"))
         elif t == "end_vote":
             room.force_resolve(uid)
         elif t == "kick":

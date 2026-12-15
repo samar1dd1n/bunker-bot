@@ -68,6 +68,10 @@ class Player:
     online: bool = True
     revealed_this_round: bool = False
     vote: int | None = None
+    special: str | None = None          # maxsus karta kaliti (cards.SPECIALS)
+    special_used: bool = False
+    double_vote: bool = False           # "Ikki ovoz" shu raund uchun yoqilgan
+    intel: list[dict] = field(default_factory=list)  # "Ayg'oqchi" ko'rgan kartalar: {target, attr}
 
 
 @dataclass
@@ -85,6 +89,7 @@ class Room:
     bunker_size: dict | None = None
     bunker_features: list[dict] = field(default_factory=list)
     vote_candidates: list[int] = field(default_factory=list)
+    immune: set[int] = field(default_factory=set)  # shu raundda "Immunitet" ishlatganlar
     revote: bool = False
     last_result: dict | None = None
     result_seq: int = 0
@@ -116,16 +121,24 @@ class Room:
             raise GameError("only_host")
 
     # ---------- lobby ----------
+    def _name_taken(self, name: str, user_id: int) -> bool:
+        low = name.casefold()
+        return any(p.name.casefold() == low for pid, p in self.players.items() if pid != user_id)
+
     def join(self, user_id: int, name: str) -> Player:
         if user_id in self.players:
             p = self.players[user_id]
             p.online = True
-            p.name = name or p.name
+            # nik faqat lobbida o'zgaradi (o'yin paytida hamma uni bilib qolgan)
+            if name and self.phase == "lobby" and name != p.name and not self._name_taken(name, user_id):
+                p.name = name
             return p
         if self.phase != "lobby":
             raise GameError("game_started")
         if len(self.players) >= self.max_players:
             raise GameError("room_full")
+        if self._name_taken(name, user_id):
+            raise GameError("name_taken")
         p = Player(id=user_id, name=name)
         self.players[user_id] = p
         self._event("joined", name=name)
@@ -150,6 +163,17 @@ class Room:
             self._event("new_host", name=online[0].name)
         self.touch()
         return False
+
+    def rename(self, user_id: int, name: str):
+        p = self._get(user_id)
+        if self.phase != "lobby":
+            raise GameError("game_started")
+        if self._name_taken(name, user_id):
+            raise GameError("name_taken")
+        old, p.name = p.name, name
+        if old != name:
+            self._event("renamed", old=old, name=name)
+        self.touch()
 
     def transfer_host(self) -> bool:
         """Boshlovchi oflayn bo'lsa, boshlovchilikni onlayn o'yinchiga beradi."""
@@ -191,12 +215,21 @@ class Room:
         self.bunker_features = [_loc(f) for f in rng.sample(C.BUNKER_FEATURES, 3)]
         self.seats = seats_for(len(self.players))
         used: dict[str, set] = {}
+        specials: list[str] = []
         for p in self.players.values():
+            if not specials:  # 8 tadan ko'p o'yinchi bo'lsa — to'plam qaytadan aralashtiriladi
+                specials = list(C.SPECIALS)
+                rng.shuffle(specials)
             p.cards = generate_character(rng, used)
             p.revealed = []
             p.alive = True
             p.vote = None
             p.revealed_this_round = False
+            p.special = specials.pop()
+            p.special_used = False
+            p.double_vote = False
+            p.intel = []
+        self.immune = set()
         self.round = 1
         self.phase = "reveal"
         self.last_result = None
@@ -231,13 +264,23 @@ class Room:
         )
 
     # ---------- ovoz berish ----------
+    def _voters(self) -> list[Player]:
+        """Ovoz berishi kutiladigan o'yinchilar: tirik, onlayn va o'zidan boshqa nomzod bor."""
+        return [p for p in self.alive_players()
+                if p.online and any(c != p.id for c in self.vote_candidates)]
+
+    def _all_voted(self) -> bool:
+        voters = self._voters()
+        return bool(voters) and all(p.vote is not None for p in voters)
+
     def start_vote(self, user_id: int):
         self._require_host(user_id)
         if self.phase != "reveal":
             raise GameError("wrong_phase")
         self.phase = "vote"
         self.revote = False
-        self.vote_candidates = [p.id for p in self.alive_players()]
+        self.vote_candidates = [p.id for p in self.alive_players() if p.id not in self.immune] \
+            or [p.id for p in self.alive_players()]
         for p in self.players.values():
             p.vote = None
         self._event("vote_started")
@@ -256,8 +299,7 @@ class Room:
             raise GameError("bad_target")
         p.vote = target_id
         self.touch()
-        voters = [pl for pl in self.alive_players() if pl.online]
-        if voters and all(pl.vote is not None for pl in voters):
+        if self._all_voted():
             self._resolve_vote()
             return True
         return False
@@ -266,8 +308,7 @@ class Room:
         """O'yinchi chiqib ketganda: qolgan onlayn o'yinchilar ovoz bergan bo'lsa — yakunlaymiz."""
         if self.phase != "vote":
             return
-        voters = [p for p in self.alive_players() if p.online]
-        if voters and all(p.vote is not None for p in voters):
+        if self._all_voted():
             self._resolve_vote()
 
     def force_resolve(self, user_id: int):
@@ -278,8 +319,26 @@ class Room:
             raise GameError("no_votes")
         self._resolve_vote()
 
+    def _counts(self) -> Counter:
+        counts: Counter = Counter()
+        for p in self.alive_players():
+            if p.vote is not None:
+                counts[p.vote] += 2 if p.double_vote else 1
+        return counts
+
+    def _next_round(self):
+        self.round += 1
+        self.phase = "reveal"
+        self.revote = False
+        self.vote_candidates = []
+        self.immune = set()
+        for p in self.players.values():
+            p.vote = None
+            p.revealed_this_round = False
+            p.double_vote = False
+
     def _resolve_vote(self):
-        counts = Counter(p.vote for p in self.alive_players() if p.vote is not None)
+        counts = self._counts()
         top = max(counts.values())
         leaders = [pid for pid, n in counts.items() if n == top]
 
@@ -314,14 +373,80 @@ class Room:
                 p.revealed = list(C.ATTRIBUTES)
             self._event("finished")
         else:
-            self.round += 1
-            self.phase = "reveal"
-            self.revote = False
-            self.vote_candidates = []
-            for p in self.players.values():
-                p.vote = None
-                p.revealed_this_round = False
+            self._next_round()
         self.touch()
+
+    # ---------- maxsus kartalar ----------
+    def use_special(self, user_id: int, target_id=None, attr=None) -> dict:
+        p = self._get(user_id)
+        if self.phase not in ("reveal", "vote"):
+            raise GameError("wrong_phase")
+        if not p.alive:
+            raise GameError("eliminated")
+        if not p.special or p.special_used:
+            raise GameError("special_used")
+        key = p.special
+        spec = C.SPECIALS[key]
+        if self.phase not in spec["phases"]:
+            raise GameError("special_phase")
+
+        t = None
+        if spec["target"]:
+            try:
+                t = self.players.get(int(target_id))
+            except (TypeError, ValueError):
+                t = None
+            if not t or not t.alive or (spec["target"] == "other" and t.id == p.id):
+                raise GameError("bad_target")
+
+        result: dict = {"card": key}
+        if key == "swap":
+            if attr not in ("health", "baggage"):
+                raise GameError("bad_card")
+            p.cards[attr], t.cards[attr] = t.cards[attr], p.cards[attr]
+            result["attr"] = attr
+        elif key in ("spy", "expose"):
+            hidden = [a for a in C.ATTRIBUTES if a not in t.revealed]
+            if not hidden:
+                raise GameError("nothing_hidden")
+            a = self.rng.choice(hidden)
+            result["attr"] = a
+            if key == "spy":
+                p.intel.append({"target": t.id, "attr": a})
+            else:
+                t.revealed.append(a)
+        elif key == "double":
+            p.double_vote = True
+        elif key == "veto":
+            counts = self._counts()
+            self.result_seq += 1
+            self.last_result = {"id": self.result_seq, "counts": dict(counts), "eliminated": None, "veto": p.id}
+            self._next_round()
+        elif key == "immunity":
+            if self.phase == "vote":
+                rest = [c for c in self.vote_candidates if c != p.id]
+                if not rest:
+                    raise GameError("special_not_now")
+                self.vote_candidates = rest
+                for q in self.players.values():
+                    if q.vote == p.id:
+                        q.vote = None  # unga berilgan ovozlar bekor — qayta ovoz beradi
+            self.immune.add(p.id)
+        elif key == "reshuffle":
+            alive = self.alive_players()
+            phobias = [q.cards["phobia"] for q in alive]
+            self.rng.shuffle(phobias)
+            for q, ph in zip(alive, phobias):
+                q.cards["phobia"] = ph
+        elif key == "doctor":
+            t.cards["health"] = _loc(C.HEALTH[0])
+
+        p.special_used = True
+        self._event("special_used", name=p.name, card=key, target=t.name if t else None)
+        if key == "immunity" and self.phase == "vote" and self._all_voted():
+            self._resolve_vote()
+        self.touch()
+        return result
 
     # ---------- chat ----------
     def add_chat(self, user_id: int, text: str) -> dict:
@@ -357,6 +482,9 @@ class Room:
                 "revealed": {a: p.cards[a][lang] for a in p.revealed if a in p.cards},
                 "revealed_this_round": p.revealed_this_round,
                 "voted": p.vote is not None,
+                "special_used": p.special_used,
+                "special": p.special if p.special_used else None,
+                "immune": p.id in self.immune,
             })
 
         data = {
@@ -388,8 +516,21 @@ class Room:
             data["my_revealed"] = me.revealed
             data["my_alive"] = me.alive
             data["my_revealed_this_round"] = me.revealed_this_round
+            if me.special:
+                sp = C.SPECIALS[me.special]
+                data["my_special"] = {
+                    "key": me.special, "name": sp["name"][li], "desc": sp["desc"][li],
+                    "used": me.special_used, "target": sp["target"], "phases": list(sp["phases"]),
+                }
+            data["my_double"] = me.double_vote
+            data["my_intel"] = [
+                {"target": i["target"], "attr": i["attr"], "value": self.players[i["target"]].cards[i["attr"]][lang]}
+                for i in me.intel if i["target"] in self.players
+            ]
+        if self.catastrophe:
+            data["special_names"] = {k: v["name"][li] for k, v in C.SPECIALS.items()}
         if self.phase == "vote":
-            voters = [p for p in self.alive_players() if p.online]
+            voters = self._voters()
             data["vote"] = {
                 "candidates": self.vote_candidates,
                 "revote": self.revote,
@@ -403,10 +544,10 @@ class Room:
 
 
 def seats_for(n: int) -> int:
-    """Bunkerdagi joylar: 4 kishigacha — yarmi, 5 va undan ko'p — 25% (yaxlitlab), kamida 1."""
-    if n <= 4:
-        return max(1, n // 2)
-    return max(1, int(n * 0.25 + 0.5))
+    """Bunkerdagi joylar: 9 kishigacha — 2 ta, 10 va undan ko'p — yarmi. Har doim kamida 1 kishi chiqadi."""
+    if n >= 10:
+        return n // 2
+    return max(1, min(2, n - 1))
 
 
 def new_code(existing) -> str:
