@@ -1,0 +1,10 @@
+services:
+  bunker:
+    build: .
+    container_name: bunker-bot
+    env_file: .env
+    # Serverda faqat ichkaridan ochiladi; Nginx shu portga yo'naltiradi.
+    # 8010 — barbershop (Django, odatda 8000) bilan to'qnashmasligi uchun.
+    ports:
+      - "127.0.0.1:8010:8000"
+    restart: unless-stopped

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Bunker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E☢%3C/text%3E%3C/svg%3E">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="fonts.css?v=6">
+  <link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+  <div id="app">
+    <div class="screen center"><div class="spinner"></div></div>
+  </div>
+  <div id="chatbox" class="chatbox hidden">
+    <div class="chat-head" id="chat-title">💬 Chat</div>
+    <div id="chat-list" class="chat-list"></div>
+  </div>
+  <div id="dock" class="dock hidden">
+    <div class="inner">
+      <div id="dock-actions" class="dock-actions"></div>
+      <form id="chat-form" class="chat-form" autocomplete="off">
+        <input id="chat-input" maxlength="300" enterkeyhint="send" placeholder="…">
+        <button type="submit" aria-label="send">➤</button>
+      </form>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="modal" class="modal hidden"></div>
+  <script src="app.js?v=6"></script>
+</body>
+</html>

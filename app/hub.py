@@ -1,0 +1,226 @@
+"""Xonalar va WebSocket ulanishlarini boshqaradi."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+
+from fastapi import WebSocket
+
+from . import config
+from .game.engine import GameError, Room, new_code
+
+log = logging.getLogger("bunker.hub")
+
+# Mini App yopilganda (masalan, taklif yuborish uchun) o'yinchi darhol chiqarilmaydi
+HOST_GRACE_SECONDS = 60          # boshlovchi shuncha vaqt oflayn bo'lsa — boshlovchilik boshqaga o'tadi
+OFFLINE_GRACE_SECONDS = 15 * 60  # o'yinchi shuncha vaqt oflayn bo'lsa — xonadan chiqariladi
+ABANDONED_ROOM_SECONDS = 20 * 60 # hech kim onlayn bo'lmagan xona shuncha vaqtdan keyin o'chiriladi
+
+
+class Conn:
+    def __init__(self, ws: WebSocket, user: dict):
+        self.ws = ws
+        self.user = user
+        self.lang = user.get("lang") if user.get("lang") in ("uz", "ru", "en") else "uz"
+        self.last_chat = 0.0
+
+
+class Hub:
+    def __init__(self):
+        self.rooms: dict[str, Room] = {}
+        self.user_room: dict[int, str] = {}
+        self.conns: dict[int, Conn] = {}
+        self._offline_tasks: dict[int, asyncio.Task] = {}
+
+    # ---------- ulanish ----------
+    async def connect(self, conn: Conn):
+        uid = conn.user["id"]
+        old = self.conns.get(uid)
+        if old and old.ws is not conn.ws:
+            try:
+                await old.ws.close(code=4000)
+            except Exception:
+                pass
+        self.conns[uid] = conn
+        task = self._offline_tasks.pop(uid, None)
+        if task:
+            task.cancel()
+        room = self._room_of(uid)
+        if room:
+            p = room.players.get(uid)
+            if p:
+                p.online = True
+            await self.broadcast(room)
+        else:
+            await self.send(uid, {"type": "state", "data": None})
+
+    async def disconnect(self, conn: Conn):
+        uid = conn.user["id"]
+        if self.conns.get(uid) is not conn:
+            return  # bu foydalanuvchi boshqa oynadan qayta ulangan
+        del self.conns[uid]
+        room = self._room_of(uid)
+        if not room:
+            return
+        p = room.players.get(uid)
+        if p:
+            p.online = False
+            room.check_vote()
+        await self.broadcast(room)
+        self._offline_tasks[uid] = asyncio.create_task(self._drop_later(uid))
+
+    async def _drop_later(self, uid: int):
+        try:
+            await asyncio.sleep(HOST_GRACE_SECONDS)
+            room = self._room_of(uid)
+            if uid not in self.conns and room and room.host_id == uid and room.transfer_host():
+                await self.broadcast(room)
+            await asyncio.sleep(OFFLINE_GRACE_SECONDS - HOST_GRACE_SECONDS)
+        except asyncio.CancelledError:
+            return
+        self._offline_tasks.pop(uid, None)
+        if uid in self.conns:
+            return
+        await self._leave(uid)
+
+    # ---------- yordamchi ----------
+    def _room_of(self, uid: int) -> Room | None:
+        code = self.user_room.get(uid)
+        room = self.rooms.get(code) if code else None
+        if code and (not room or uid not in room.players):
+            # xona o'chgan yoki o'yinchi undan chiqarilgan ("Yana o'ynash"da oflayn bo'lgan va h.k.)
+            self.user_room.pop(uid, None)
+            return None
+        return room
+
+    async def send(self, uid: int, msg: dict):
+        conn = self.conns.get(uid)
+        if not conn:
+            return
+        try:
+            await conn.ws.send_json(msg)
+        except Exception:
+            pass
+
+    async def broadcast(self, room: Room):
+        for uid in list(room.players):
+            conn = self.conns.get(uid)
+            if conn:
+                await self.send(uid, {"type": "state", "data": room.view(uid, conn.lang)})
+
+    async def _leave(self, uid: int, explicit: bool = False):
+        room = self._room_of(uid)
+        if not room:
+            return
+        empty = room.leave(uid)
+        if explicit or uid not in room.players:
+            self.user_room.pop(uid, None)
+        room.check_vote()
+        if empty:
+            for pid in list(room.players):
+                self.user_room.pop(pid, None)
+            self.rooms.pop(room.code, None)
+            log.info("room %s closed", room.code)
+        else:
+            await self.broadcast(room)
+
+    # ---------- buyruqlar ----------
+    async def handle(self, conn: Conn, msg: dict):
+        uid = conn.user["id"]
+        name = conn.user["name"][:32]
+        t = msg.get("type")
+
+        if t == "lang":
+            if msg.get("lang") in ("uz", "ru", "en"):
+                conn.lang = msg["lang"]
+            room = self._room_of(uid)
+            if room:
+                await self.send(uid, {"type": "state", "data": room.view(uid, conn.lang)})
+            return
+
+        if t == "ping":
+            await self.send(uid, {"type": "pong"})
+            return
+
+        if t == "create":
+            await self._leave(uid)
+            code = new_code(self.rooms)
+            room = Room(code=code, host_id=uid,
+                        min_players=config.MIN_PLAYERS, max_players=config.MAX_PLAYERS)
+            room.join(uid, name)
+            self.rooms[code] = room
+            self.user_room[uid] = code
+            log.info("room %s created by %s", code, uid)
+            await self.broadcast(room)
+            return
+
+        if t == "join":
+            code = str(msg.get("code", "")).strip().upper()
+            room = self.rooms.get(code)
+            if not room:
+                raise GameError("room_not_found")
+            current = self._room_of(uid)
+            if current and current.code != code:
+                await self._leave(uid)
+            room.join(uid, name)
+            self.user_room[uid] = code
+            await self.broadcast(room)
+            return
+
+        if t == "leave":
+            await self._leave(uid, explicit=True)
+            await self.send(uid, {"type": "state", "data": None})
+            return
+
+        room = self._room_of(uid)
+        if not room:
+            raise GameError("not_in_room")
+
+        if t == "chat":
+            now = time.time()
+            if now - conn.last_chat < 0.6:
+                raise GameError("too_fast")
+            conn.last_chat = now
+            msg = room.add_chat(uid, msg.get("text", ""))
+            for pid in list(room.players):
+                await self.send(pid, {"type": "chat", "msg": msg})
+            return
+
+        if t == "start":
+            room.start(uid)
+        elif t == "reveal":
+            room.reveal(uid, str(msg.get("attr")))
+        elif t == "start_vote":
+            room.start_vote(uid)
+        elif t == "vote":
+            room.vote(uid, int(msg.get("target", 0)))
+        elif t == "end_vote":
+            room.force_resolve(uid)
+        elif t == "kick":
+            target = int(msg.get("target", 0))
+            room.kick(uid, target)
+            self.user_room.pop(target, None)
+            await self.send(target, {"type": "kicked"})
+            await self.send(target, {"type": "state", "data": None})
+        else:
+            raise GameError("unknown_command")
+        await self.broadcast(room)
+
+    # ---------- eski xonalarni tozalash ----------
+    async def cleanup_loop(self):
+        while True:
+            await asyncio.sleep(60)
+            now = time.time()
+            limit = now - config.ROOM_TTL_HOURS * 3600
+            for code, room in list(self.rooms.items()):
+                nobody = not any(uid in self.conns for uid in room.players)
+                if room.updated_at < limit or (nobody and room.updated_at < now - ABANDONED_ROOM_SECONDS):
+                    for pid in room.players:
+                        if self.user_room.get(pid) == code:
+                            self.user_room.pop(pid, None)
+                    self.rooms.pop(code, None)
+                    log.info("room %s expired", code)
+
+
+hub = Hub()
