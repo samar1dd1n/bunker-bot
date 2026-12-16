@@ -131,8 +131,15 @@ class Hub:
         except Exception:
             pass
 
+    def _in_room(self, uid: int, room: Room) -> bool:
+        """O'yinchi hozir aynan shu xonadami? (O'yin o'rtasida chiqib, boshqa xonaga o'tgan bo'lishi mumkin.)"""
+        return self.user_room.get(uid) == room.code
+
     async def broadcast(self, room: Room):
         for uid in list(room.players):
+            # Chiqib ketgan (lekin eski o'yinda "oflayn" bo'lib qolgan) o'yinchiga eski xona yuborilmaydi
+            if not self._in_room(uid, room):
+                continue
             conn = self.conns.get(uid)
             if conn:
                 await self.send(uid, {"type": "state", "data": room.view(uid, conn.lang)})
@@ -150,7 +157,9 @@ class Hub:
         room.check_vote()
         if empty:
             for pid in list(room.players):
-                self.user_room.pop(pid, None)
+                # Faqat shu xonada qolganlarni — boshqa xonaga o'tganlarga tegmaymiz
+                if self._in_room(pid, room):
+                    self.user_room.pop(pid, None)
             self.rooms.pop(room.code, None)
             log.info("room %s closed", room.code)
         else:
@@ -279,10 +288,12 @@ class Hub:
             room.force_resolve(uid)
         elif t == "kick":
             target = int(msg.get("target", 0))
+            in_this_room = self._in_room(target, room)
             room.kick(uid, target)
-            self.user_room.pop(target, None)
-            await self.send(target, {"type": "kicked"})
-            await self.send(target, {"type": "state", "data": None})
+            if in_this_room:
+                self.user_room.pop(target, None)
+                await self.send(target, {"type": "kicked"})
+                await self.send(target, {"type": "state", "data": None})
         else:
             raise GameError("unknown_command")
         await self.broadcast(room)
