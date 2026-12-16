@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 start.sh
 *.zip
+data/
+.git/

@@ -194,8 +194,118 @@
     },
   };
 
+  // ---------------- dizayn matnlari ----------------
+  const UI_I18N = {
+    uz: {
+      ph_round: "{n}-raund", ph_round_sub: "Har kim bitta kartasini ochadi",
+      ph_round1_sub: "Hamma kasbini ochadi", ph_vote: "Ovoz berish", ph_vote_sub: "Kim bunkerdan chiqib ketadi?",
+      ph_revote: "Qayta ovoz berish", ph_revote_sub: "Ovozlar teng chiqdi",
+      ph_end: "Bunker yopildi", ph_end_win: "Siz bunkerdasiz!", ph_end_lose: "Siz tashqarida qoldingiz",
+      d_reveal_first: "Kasbingizni oching", d_reveal: "Bitta kartangizni oching",
+      d_reveal_sub: "Qaysi biri sizni bunkerga olib kiradi? {a}/{b} ochdi",
+      d_revealed: "Kartangiz ochildi", d_wait_sub: "Boshqalar kutilmoqda: {a}/{b} ochdi",
+      d_all_host: "Hamma ochdi — ovoz berishni boshlang", d_all: "Hamma ochdi — boshlovchi ovoz berishni boshlaydi",
+      d_vote: "Ovoz bering", d_vote_sub: "Kim chiqib ketishi kerak? {a}/{b} ovoz berdi",
+      d_voted: "Ovozingiz qabul qilindi", d_voted_sub: "Qolganlar kutilmoqda: {a}/{b} ovoz berdi",
+      d_out: "Siz kuzatuvchisiz", d_out_sub: "Chiqarildingiz, lekin o'yinni kuzatib, chatda yozishingiz mumkin",
+      go_cards: "Kartalarim", go_players: "O'yinchilar",
+      you_out_title: "Siz chiqarildingiz", sound_on: "Ovoz yoqilgan", sound_off: "Ovoz o'chirilgan",
+      open_n: "{n}/7 ochiq", serial: "№",
+    },
+    ru: {
+      ph_round: "Раунд {n}", ph_round_sub: "Каждый открывает одну карту",
+      ph_round1_sub: "Все открывают профессию", ph_vote: "Голосование", ph_vote_sub: "Кто покинет бункер?",
+      ph_revote: "Переголосование", ph_revote_sub: "Голоса разделились поровну",
+      ph_end: "Бункер закрыт", ph_end_win: "Вы в бункере!", ph_end_lose: "Вы остались снаружи",
+      d_reveal_first: "Откройте профессию", d_reveal: "Откройте одну карту",
+      d_reveal_sub: "Какая из них приведёт вас в бункер? Открыли: {a}/{b}",
+      d_revealed: "Карта открыта", d_wait_sub: "Ждём остальных: {a}/{b} открыли",
+      d_all_host: "Все открыли — начинайте голосование", d_all: "Все открыли — ведущий начнёт голосование",
+      d_vote: "Голосуйте", d_vote_sub: "Кто должен уйти? Проголосовали: {a}/{b}",
+      d_voted: "Голос принят", d_voted_sub: "Ждём остальных: {a}/{b} проголосовали",
+      d_out: "Вы наблюдатель", d_out_sub: "Вас исключили, но можно следить за игрой и писать в чат",
+      go_cards: "Мои карты", go_players: "Игроки",
+      you_out_title: "Вас исключили", sound_on: "Звук включён", sound_off: "Звук выключен",
+      open_n: "{n}/7 открыто", serial: "№",
+    },
+    en: {
+      ph_round: "Round {n}", ph_round_sub: "Everyone reveals one card",
+      ph_round1_sub: "Everyone reveals their profession", ph_vote: "Voting", ph_vote_sub: "Who leaves the bunker?",
+      ph_revote: "Re-vote", ph_revote_sub: "The votes were tied",
+      ph_end: "Bunker sealed", ph_end_win: "You're inside!", ph_end_lose: "You were left outside",
+      d_reveal_first: "Reveal your profession", d_reveal: "Reveal one card",
+      d_reveal_sub: "Which one gets you in? {a}/{b} revealed",
+      d_revealed: "Card revealed", d_wait_sub: "Waiting for others: {a}/{b} revealed",
+      d_all_host: "Everyone revealed — start the vote", d_all: "Everyone revealed — the host starts the vote",
+      d_vote: "Cast your vote", d_vote_sub: "Who should leave? {a}/{b} voted",
+      d_voted: "Vote counted", d_voted_sub: "Waiting for others: {a}/{b} voted",
+      d_out: "You're watching", d_out_sub: "You're out, but you can follow the game and chat",
+      go_cards: "My cards", go_players: "Players",
+      you_out_title: "You're out", sound_on: "Sound on", sound_off: "Sound off",
+      open_n: "{n}/7 open", serial: "No.",
+    },
+  };
+  for (const l of Object.keys(UI_I18N)) Object.assign(I18N[l], UI_I18N[l]);
+  Object.assign(I18N.uz.err, { not_all_revealed: "Avval hamma kartasini ochishi kerak" });
+  Object.assign(I18N.ru.err, { not_all_revealed: "Сначала все должны открыть карту" });
+  Object.assign(I18N.en.err, { not_all_revealed: "Everyone must reveal a card first" });
+  I18N.uz.start_vote_wait = "Hamma ochishi kutilmoqda ({a}/{b})";
+  I18N.ru.start_vote_wait = "Ждём, пока все откроют ({a}/{b})";
+  I18N.en.start_vote_wait = "Waiting for everyone ({a}/{b})";
+
+  // ---------------- to'lov tarjimalari ----------------
+  const PAY_I18N = {
+    uz: {
+      main: {
+        create_price: "Xona yaratish · {price} ⭐", create_free: "Xona yaratish · birinchisi bepul",
+        pass_active: "Cheksiz xona {until} gacha faol", join_free: "Do'stlaringiz xonaga bepul qo'shiladi",
+        pay_title: "{hours} soat cheksiz xona", pay_text: "Bir marta {price} ⭐ to'laysiz — {hours} soat davomida xohlagancha xona ochasiz. Do'stlaringiz bepul qo'shiladi.",
+        pay_btn: "{price} ⭐ to'lash", pay_hint: "Stars yetmasa, shu oynaning o'zida sotib olsa bo'ladi.",
+        pay_paid: "To'lov qabul qilindi! Xona ochilmoqda…", pay_wait: "To'lov tekshirilmoqda…", pay_failed: "To'lov amalga oshmadi",
+        pay_open_tg: "To'lov faqat Telegram ichida ishlaydi",
+      },
+      err: { need_pass: "Xona ochish uchun to'lov kerak", pay_unavailable: "To'lov hozircha ishlamayapti, birozdan keyin urinib ko'ring" },
+    },
+    ru: {
+      main: {
+        create_price: "Создать комнату · {price} ⭐", create_free: "Создать комнату · первая бесплатно",
+        pass_active: "Безлимит комнат до {until}", join_free: "Друзья заходят в комнату бесплатно",
+        pay_title: "{hours} ч без ограничений", pay_text: "Платите один раз {price} ⭐ — и {hours} часов создаёте сколько угодно комнат. Друзья заходят бесплатно.",
+        pay_btn: "Оплатить {price} ⭐", pay_hint: "Если Stars не хватает, их можно купить прямо в этом окне.",
+        pay_paid: "Оплата получена! Создаём комнату…", pay_wait: "Проверяем оплату…", pay_failed: "Оплата не прошла",
+        pay_open_tg: "Оплата работает только внутри Telegram",
+      },
+      err: { need_pass: "Для создания комнаты нужна оплата", pay_unavailable: "Оплата сейчас недоступна, попробуйте чуть позже" },
+    },
+    en: {
+      main: {
+        create_price: "Create room · {price} ⭐", create_free: "Create room · first one free",
+        pass_active: "Unlimited rooms until {until}", join_free: "Friends join your room for free",
+        pay_title: "{hours}h unlimited rooms", pay_text: "Pay {price} ⭐ once and create as many rooms as you like for {hours} hours. Friends join for free.",
+        pay_btn: "Pay {price} ⭐", pay_hint: "Not enough Stars? You can buy them right in this window.",
+        pay_paid: "Payment received! Creating your room…", pay_wait: "Checking payment…", pay_failed: "Payment failed",
+        pay_open_tg: "Payments only work inside Telegram",
+      },
+      err: { need_pass: "Creating a room requires payment", pay_unavailable: "Payments are unavailable right now, try again shortly" },
+    },
+  };
+  for (const l of Object.keys(PAY_I18N)) {
+    Object.assign(I18N[l], PAY_I18N[l].main);
+    Object.assign(I18N[l].err, PAY_I18N[l].err);
+  }
+
   const ATTRS = ["profession", "bio", "health", "hobby", "phobia", "baggage", "fact"];
-  const ICONS = { profession: "💼", bio: "🧬", health: "❤️", hobby: "🎯", phobia: "😱", baggage: "🎒", fact: "💡" };
+  // Kategoriya ikonkalari (chiziqli SVG, kartadagi rangli tasma ichida)
+  const ICO_PATHS = {
+    profession: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/>',
+    bio: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5"/>',
+    health: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M6.5 12.5h3l1.5-2.5 2 4 1.5-1.5h3"/>',
+    hobby: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+    phobia: '<path d="M12 3.5 21 19.5H3z"/><path d="M12 10v4.5M12 17v.3"/>',
+    baggage: '<path d="M7 8.5a5 5 0 0 1 10 0V20H7z"/><path d="M10 5.5V4h4v1.5M7 13h10M10 13v2.5"/>',
+    fact: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/>',
+  };
+  const icon = (a) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO_PATHS[a] || ""}</svg>`;
 
   // ---------------- holat ----------------
   const tgLang = tgUser && tgUser.language_code;
@@ -210,6 +320,9 @@
   let retry = 0;
   let lastResultKey = null;
   let freshConnect = true;   // ulangandan keyingi birinchi holat
+  let ACCESS = null;         // xona ochish ruxsati (to'lov) holati
+  let createAfterPay = false; // to'lovdan keyin xonani avtomatik ochish
+  let payPoll = null;
   let pendingRoom =
     initParams.get("start_param") || params.get("room") || null;
   if (pendingRoom) pendingRoom = pendingRoom.toUpperCase();
@@ -258,9 +371,9 @@
   };
 
   let toastTimer = null;
-  function toast(msg) {
+  function toast(msg, kind = "") {
     toastEl.textContent = msg;
-    toastEl.classList.remove("hidden");
+    toastEl.className = `toast ${kind}`;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2600);
   }
@@ -364,8 +477,12 @@
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.type === "state") onState(msg.data);
+      else if (msg.type === "access") onAccess(msg);
+      else if (msg.type === "invoice") openInvoice(msg.link);
+      else if (msg.type === "error" && msg.code === "need_pass") { notify("warning"); showPaywall(); }
       else if (msg.type === "error") {
         notify("error");
+        if (msg.code === "pay_unavailable") resetBuyBtn();
         toast(I18N[lang].err[msg.code] || I18N[lang].err.default);
         if (msg.code === "too_fast" && !chatInput.value) chatInput.value = lastChatText;
         if (msg.code === "room_not_found") { pendingRoom = null; render(); }
@@ -391,6 +508,165 @@
     };
   }
 
+
+  // ---------------- ovoz effektlari ----------------
+  let soundOn = true;
+  try { soundOn = localStorage.getItem("bunker_sound") !== "off"; } catch (_) {}
+  let actx = null;
+  function audio() {
+    if (!soundOn) return null;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+    } catch (_) { return null; }
+    return actx;
+  }
+  function tone(freq, start, dur, { type = "sine", vol = 0.18, slide = 0 } = {}) {
+    const c = audio(); if (!c) return;
+    const t = c.currentTime + start;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(start, dur, { vol = 0.25, freq = 1200 } = {}) {
+    const c = audio(); if (!c) return;
+    const t = c.currentTime + start;
+    const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; g.gain.value = vol;
+    src.connect(f).connect(g).connect(c.destination); src.start(t);
+  }
+  const SFX = {
+    reveal() { noise(0, 0.12, { vol: 0.35, freq: 2400 }); tone(120, 0.1, 0.16, { type: "triangle", vol: 0.35, slide: -50 }); },
+    stamp() { tone(90, 0, 0.22, { type: "triangle", vol: 0.45, slide: -40 }); noise(0, 0.08, { vol: 0.3, freq: 700 }); },
+    siren() { for (let i = 0; i < 3; i++) { tone(660, i * 0.34, 0.16, { type: "square", vol: 0.07 }); tone(495, i * 0.34 + 0.17, 0.16, { type: "square", vol: 0.07 }); } },
+    round() { tone(392, 0, 0.12, { type: "triangle", vol: 0.16 }); tone(523, 0.12, 0.2, { type: "triangle", vol: 0.16 }); },
+    out() { tone(220, 0, 0.5, { type: "sawtooth", vol: 0.08, slide: -150 }); this.stamp(); },
+    tie() { tone(440, 0, 0.14, { type: "triangle" }); tone(440, 0.2, 0.14, { type: "triangle" }); },
+    chat() { tone(1320, 0, 0.06, { vol: 0.05 }); },
+    vote() { tone(300, 0, 0.08, { type: "triangle", vol: 0.2 }); noise(0, 0.05, { vol: 0.2, freq: 900 }); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.5 - i * 0.05, { type: "triangle", vol: 0.13 })); },
+    lose() { [392, 330, 262].forEach((f, i) => tone(f, i * 0.18, 0.35, { type: "triangle", vol: 0.13 })); },
+  };
+  function play(name) { try { if (soundOn && SFX[name]) SFX[name](); } catch (_) {} }
+  const SPEAKER = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${on
+    ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="m16 9.5 5 5M21 9.5l-5 5"/>'}</svg>`;
+
+  // ---------------- bosqich e'loni (raund / ovoz berish / final) ----------------
+  let pendingHerald = null;
+  function announce(title, sub, kind = "") {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Natija oynasi ochiq bo'lsa — e'lon u yopilgandan keyin chiqadi
+    if (!modalEl.classList.contains("hidden")) { pendingHerald = [title, sub, kind]; return; }
+    const el = document.createElement("div");
+    el.className = `herald ${kind}`;
+    el.innerHTML = `<div class="hz"></div><div class="hd-body"><div class="hd-title">${esc(title)}</div>${sub ? `<div class="hd-sub">${esc(sub)}</div>` : ""}</div><div class="hz"></div>`;
+    el.addEventListener("click", () => el.remove());
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add("leave"), 1500);
+    setTimeout(() => el.remove(), 1900);
+  }
+  function flash(kind) {
+    const el = document.createElement("div");
+    el.className = `flash ${kind}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 700);
+    if (kind === "red") { app.classList.remove("shake"); void app.offsetWidth; app.classList.add("shake"); }
+  }
+
+  function phaseEvents(prev) {
+    if (!S || !prev || freshConnect || prev.code !== S.code) return;
+    if (S.phase === "reveal" && (prev.phase !== "reveal" || prev.round !== S.round)) {
+      play("round");
+      announce(T("ph_round", { n: S.round }), S.round === 1 ? T("ph_round1_sub") : T("ph_round_sub"));
+    } else if (S.phase === "vote" && S.vote && (prev.phase !== "vote" || (!!S.vote.revote && !(prev.vote && prev.vote.revote)))) {
+      play("siren"); notify("warning");
+      // durangda "Durang!" oynasining o'zi yetarli
+      if (!S.vote.revote) announce(T("ph_vote"), T("ph_vote_sub"), "red");
+    } else if (S.phase === "finished" && prev.phase !== "finished") {
+      const me = S.players.find((p) => p.id === S.me);
+      const won = me && me.alive;
+      play(won ? "win" : "lose"); notify(won ? "success" : "error");
+      announce(T("ph_end"), won ? T("ph_end_win") : T("ph_end_lose"), won ? "green" : "red");
+    }
+  }
+
+  // ---------------- to'lov ----------------
+  const payOn = () => ACCESS && ACCESS.enabled;
+  const canCreate = () => !payOn() || ACCESS.until > Date.now() / 1000 || ACCESS.trial;
+
+  function fmtUntil(ts) {
+    const d = new Date(ts * 1000), now = new Date();
+    const hm = d.toLocaleTimeString(lang === "en" ? "en-GB" : lang, { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return hm;
+    return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")} ${hm}`;
+  }
+
+  function onAccess(a) {
+    ACCESS = a;
+    if (createAfterPay && a.enabled && a.until > Date.now() / 1000) {
+      createAfterPay = false;
+      clearInterval(payPoll);
+      modalEl.classList.add("hidden");
+      const n = cleanNick(nick);
+      if (!S && n.length >= 2) send({ type: "create", name: n });
+    }
+    if (gotFirstState && !S) render();
+  }
+
+  function showPaywall() {
+    if (!payOn()) return;
+    send({ type: "track", event: "paywall" });
+    const v = { price: ACCESS.price, hours: ACCESS.hours };
+    modalEl.innerHTML = `<div class="box paywall">
+      <div class="pay-star" aria-hidden="true">★</div>
+      <h2>${T("pay_title", v)}</h2>
+      <p class="m-note">${T("pay_text", v)}</p>
+      <button class="btn primary big" id="buy-btn" data-act="buy">${T("pay_btn", v)}</button>
+      <p class="m-note pay-hint">${T("pay_hint")}</p>
+      <button class="btn ink" data-act="close-modal">${T("cancel")}</button></div>`;
+    modalEl.classList.remove("hidden");
+  }
+
+  function resetBuyBtn() {
+    const b = document.getElementById("buy-btn");
+    if (b && ACCESS) { b.disabled = false; b.textContent = T("pay_btn", { price: ACCESS.price }); }
+  }
+
+  function openInvoice(link) {
+    const w = (window.Telegram && window.Telegram.WebApp) || null;
+    if (!w || !w.openInvoice) {
+      resetBuyBtn();
+      if (w && w.openTelegramLink) w.openTelegramLink(link);
+      else toast(T("pay_open_tg"));
+      return;
+    }
+    w.openInvoice(link, (status) => {
+      resetBuyBtn();
+      if (status === "paid") {
+        notify("success");
+        toast(T("pay_paid"));
+        createAfterPay = true;
+        // Bot to'lov xabarini bir necha soniyada oladi — shu orada tekshirib turamiz
+        let n = 0;
+        clearInterval(payPoll);
+        payPoll = setInterval(() => {
+          if (!createAfterPay || ++n > 15) { clearInterval(payPoll); return; }
+          send({ type: "access" });
+        }, 2000);
+      } else if (status === "failed") {
+        notify("error");
+        toast(T("pay_failed"));
+      }
+    });
+  }
+
   function onState(data) {
     const prev = S;
     S = data;
@@ -413,6 +689,7 @@
     if (!S) setChat([]);
     checkResultPopup();
     checkIntelPopup();
+    phaseEvents(prev);
     freshConnect = false;
     try {
       if (tg && IN_TG) {
@@ -433,17 +710,18 @@
     if (r.eliminated) {
       const isMe = r.eliminated === S.me;
       notify(isMe ? "error" : "warning");
+      play("out"); flash("red");
       const votes = r.counts[r.eliminated] || 0;
       modal(`<div class="photo lg">${initials(playerName(r.eliminated))}</div>
-        <h2>${esc(playerName(r.eliminated))}</h2>
+        <h2>${isMe ? T("you_out_title") : esc(playerName(r.eliminated))}</h2>
         <div class="stamp big out drop">${T("st_out")}</div>
         <p class="m-note">${T("votes_n", { n: votes })}${r.random ? `<br>${T("random_pick")}` : ""}</p>`);
     } else if (r.veto) {
-      notify("warning");
+      notify("warning"); play("stamp");
       modal(`<div class="m-scale">✋</div><h2>${T("veto_title")}</h2>
         <div class="m-note">${T("veto_text", { name: esc(playerName(r.veto)) })}</div>`);
     } else if (r.tie) {
-      notify("warning");
+      notify("warning"); play("tie");
       modal(`<div class="m-scale">⚖</div><h2>${T("tie_title")}</h2>
         <div class="m-note">${T("tie_text", { names: r.tie.map((id) => esc(playerName(id))).join(", ") })}</div>`);
     }
@@ -557,8 +835,8 @@
     const mine = S && m.uid === S.me;
     renderChat(stick || mine);
     if (!mine) {
-      haptic("soft");
-      if (!nearBottom()) toast(`💬 ${m.name}: ${m.text.slice(0, 60)}`);
+      haptic("soft"); play("chat");
+      if (!nearBottom()) toast(`${m.name}: ${m.text.slice(0, 60)}`, "chat");
     }
   }
 
@@ -612,6 +890,7 @@
         <div class="lang-switch">
           ${["uz", "ru", "en"].map((l) => `<button data-act="lang" data-lang="${l}" class="${l === lang ? "on" : ""}">${l.toUpperCase()}</button>`).join("")}
         </div>
+        <button class="icon-btn snd" data-act="sound" aria-label="${T(soundOn ? "sound_on" : "sound_off")}" title="${T(soundOn ? "sound_on" : "sound_off")}">${SPEAKER(soundOn)}</button>
         ${S ? `<button class="icon-btn" data-act="leave" aria-label="${T("leave")}" title="${T("leave")}">⏏</button>` : ""}
       </div>
     </div>`;
@@ -632,6 +911,17 @@
       <p class="tagline">${T("open_in_tg")}</p></div></div>`;
   }
 
+  function createLabel() {
+    if (!payOn() || ACCESS.until > Date.now() / 1000) return T("create");
+    return ACCESS.trial ? T("create_free") : T("create_price", { price: ACCESS.price });
+  }
+  function passLine() {
+    if (!payOn()) return "";
+    if (ACCESS.until > Date.now() / 1000)
+      return `<p class="pass-line on">${T("pass_active", { until: fmtUntil(ACCESS.until) })}</p>`;
+    return `<p class="pass-line">${T("join_free")}</p>`;
+  }
+
   function renderHome() {
     const typed = (document.getElementById("code") || {}).value || pendingRoom || "";
     const typedNick = (document.getElementById("nick") || {}).value ?? nick;
@@ -645,7 +935,7 @@
           <span>${T("nick_label")}</span>
           <input id="nick" maxlength="20" placeholder="${T("nick_ph")}" value="${esc(typedNick)}" autocomplete="nickname" enterkeyhint="done">
         </label>
-        ${pendingRoom ? "" : `<button class="btn primary big" data-act="create">${T("create")}</button>`}
+        ${pendingRoom ? "" : `<button class="btn primary big" data-act="create">${createLabel()}</button>${passLine()}`}
         <div class="join-row">
           <input id="code" class="code-input" maxlength="6" placeholder="${T("code_ph")}" value="${esc(typed)}" autocomplete="off" aria-label="${T("code_ph")}">
           <button class="btn ${pendingRoom ? "primary" : "steel"}" data-act="join">${T("join")}</button>
@@ -713,9 +1003,17 @@
       </div>`;
   }
 
+  function serialOf(a) {
+    // Har bir kartaning "arxiv raqami" — xona kodi va o'yinchidan doimiy hosil bo'ladi
+    const src = `${S.code}${S.me}${a}`;
+    let h = 7;
+    for (const ch of src) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+    return `${String(ATTRS.indexOf(a) + 1).padStart(2, "0")}-${String(h).padStart(4, "0")}`;
+  }
+
   function gameCard(a, value, { stamp = null, action = "", fresh = false } = {}) {
-    return `<div class="gcard ${CAT[a]} ${fresh ? "flip-in" : ""}">
-      <div class="gc-band">${I18N[lang].attrs[a]}</div>
+    return `<div class="gcard ${CAT[a]} ${fresh ? "flip-in" : ""} ${action ? "can-open" : ""}">
+      <div class="gc-band">${icon(a)}<span>${I18N[lang].attrs[a]}</span><em class="gc-no">${T("serial")} ${serialOf(a)}</em></div>
       <div class="gc-val">${esc(value)}</div>
       ${stamp ? `<div class="stamp ${stamp}">${T(stamp === "open" ? "st_open" : "st_secret")}</div>` : ""}
       ${action}
@@ -725,12 +1023,7 @@
   function myCardsBlock() {
     if (!S.my_cards) return "";
     const canReveal = S.phase === "reveal" && S.my_alive && !S.my_revealed_this_round;
-    let hint = "";
-    if (!S.my_alive) hint = T("you_out");
-    else if (S.phase === "reveal") hint = S.my_revealed_this_round ? T("revealed_wait") : (S.round === 1 ? T("reveal_hint_first") : T("reveal_hint"));
-    else if (S.phase === "vote") hint = T("vote_go_players");
-    return `${hint ? `<div class="hint ${canReveal ? "act" : ""}">${hint}</div>` : ""}
-      <div class="hand">
+    return `<div class="hand">
       ${ATTRS.map((a) => {
         const open = S.my_revealed.includes(a);
         const allowed = canReveal && !open && (S.round !== 1 || a === "profession");
@@ -768,22 +1061,50 @@
         <div class="ds-head">${photo(p.name)}<div class="ds-tags">${tags.join("")}</div></div>
         ${opened.map((a) => `<div class="strip ${CAT[a]}"><span class="s-cat">${I18N[lang].attrs[a]}</span><span class="s-val">${esc(p.revealed[a])}</span></div>`).join("")}
         ${intel.map((i) => `<div class="strip intel ${CAT[i.attr]}"><span class="s-cat">🕵 ${I18N[lang].attrs[i.attr]}</span><span class="s-val">${esc(i.value)} <em>(${T("intel_only_you")})</em></span></div>`).join("")}
-        ${hidden ? `<div class="backs"><div class="deck">${Array.from({ length: Math.min(hidden, 5) }, () => `<i></i>`).join("")}</div><span>${T("hidden_n", { n: hidden })}</span></div>` : ""}
+        <div class="pips" title="${T("open_n", { n: opened.length })}">${ATTRS.map((a) => `<i class="${p.revealed[a] !== undefined ? `on ${CAT[a]}` : ""}"></i>`).join("")}<span>${hidden ? T("hidden_n", { n: hidden }) : T("open_n", { n: opened.length })}</span></div>
         ${canVoteHere ? `<button class="btn vote-btn ${chosen ? "chosen" : ""}" data-act="vote" data-id="${p.id}">${chosen ? T("my_choice") : T("vote_btn")}</button>` : ""}
       </div>
       ${stamp}
     </article>`;
   }
 
-  function voteBanner() {
-    if (S.phase !== "vote" || !S.vote) return "";
-    const v = S.vote;
-    const pct = v.total ? Math.round((v.voted / v.total) * 100) : 0;
-    return `<div class="vote-banner">
-      <div class="vb-top"><b>${v.revote ? T("revote_title") : T("vote_title")}</b><span>${T("votes_progress", { a: v.voted, b: v.total })}</span></div>
-      <div class="gauge"><div style="width:${pct}%"></div></div>
-      <div class="vb-note">${S.my_alive ? (v.my_vote ? T("your_vote") : T("vote_banner")) : T("you_out")}</div>
-      ${S.my_double ? `<div class="vb-note" style="color:#ffd27a;margin-top:4px">★ ${T("double_on")}</div>` : ""}
+  // Ekran tepasidagi "buyruq paneli": hozir aynan nima qilish kerakligini aytadi
+  function directive() {
+    const alive = S.players.filter((p) => p.alive && p.online);
+    const isHost = S.host_id === S.me;
+    let kind = "wait", title = "", sub = "", a = 0, b = alive.length, go = "";
+    if (!S.my_alive) {
+      kind = "out"; title = T("d_out"); sub = T("d_out_sub");
+    } else if (S.phase === "reveal") {
+      a = alive.filter((p) => p.revealed_this_round).length;
+      if (!S.my_revealed_this_round) {
+        kind = "act"; title = S.round === 1 ? T("d_reveal_first") : T("d_reveal");
+        sub = T("d_reveal_sub", { a, b });
+        if (tab !== "cards") go = "cards";
+      } else if (S.all_revealed) {
+        kind = isHost ? "act" : "ok"; title = isHost ? T("d_all_host") : T("d_all");
+        sub = T("d_wait_sub", { a, b });
+      } else {
+        kind = "ok"; title = T("d_revealed"); sub = T("d_wait_sub", { a, b });
+      }
+    } else if (S.phase === "vote" && S.vote) {
+      const v = S.vote; a = v.voted; b = v.total;
+      if (!v.my_vote && v.candidates.some((id) => id !== S.me)) {
+        kind = "vote"; title = v.revote ? T("revote_title") : T("d_vote"); sub = T("d_vote_sub", { a, b });
+        if (tab !== "players") go = "players";
+      } else {
+        kind = "ok"; title = T("d_voted"); sub = T("d_voted_sub", { a, b });
+      }
+    }
+    if (!title) return "";
+    const pct = b ? Math.round((a / b) * 100) : 0;
+    return `<div class="directive d-${kind}" role="status">
+      <span class="lamp" aria-hidden="true"></span>
+      <div class="dv-text"><b>${title}</b><span>${sub}</span>
+        ${kind !== "out" ? `<div class="gauge"><div style="width:${pct}%"></div></div>` : ""}
+        ${S.phase === "vote" && S.my_double && S.my_alive ? `<span class="dv-extra">★ ${T("double_on")}</span>` : ""}
+      </div>
+      ${go ? `<button class="dv-go" data-act="tab" data-tab="${go}">${T(go === "cards" ? "go_cards" : "go_players")}</button>` : ""}
     </div>`;
   }
 
@@ -807,13 +1128,15 @@
 
   function renderGame() {
     const isHost = S.host_id === S.me;
+    // Oflayn o'yinchilar kutilmaydi — faqat onlaynlar sanaladi
     const alive = S.players.filter((p) => p.alive);
-    const revealedCount = alive.filter((p) => p.revealed_this_round).length;
+    const aliveOn = alive.filter((p) => p.online);
+    const revealedCount = aliveOn.filter((p) => p.revealed_this_round).length;
 
     let hostBar = "";
     if (isHost && S.phase === "reveal") {
-      const label = S.all_revealed ? T("start_vote") : T("start_vote_wait", { a: revealedCount, b: alive.length });
-      hostBar = `<button class="btn ${S.all_revealed ? "primary" : "steel"}" data-act="start_vote">${label}</button>`;
+      const label = S.all_revealed ? T("start_vote") : T("start_vote_wait", { a: revealedCount, b: aliveOn.length });
+      hostBar = `<button class="btn ${S.all_revealed ? "primary" : "steel"}" data-act="start_vote" ${S.all_revealed ? "" : "disabled"}>${label}</button>`;
     } else if (isHost && S.phase === "vote") {
       hostBar = `<button class="btn steel" data-act="end_vote">${T("end_vote")}</button>`;
     }
@@ -827,8 +1150,9 @@
         <button role="tab" class="${tab === "players" ? "on" : ""}" data-act="tab" data-tab="players">${T("all_players")}${voteDot}</button>
         <button role="tab" class="${tab === "info" ? "on" : ""}" data-act="tab" data-tab="info">${T("bunker")}</button>
       </nav>
+      ${directive()}
       ${tab === "cards" ? myCardsBlock() : ""}
-      ${tab === "players" ? voteBanner() + sortedPlayers().map((p) => dossier(p)).join("") : ""}
+      ${tab === "players" ? sortedPlayers().map((p) => dossier(p)).join("") : ""}
       ${tab === "info" ? infoBlocks() : ""}
       ${logBlock()}
     </div>`;
@@ -842,10 +1166,11 @@
     const out = S.players.filter((p) => !p.alive);
     app.innerHTML = `<div class="screen">
       ${topbar()}
-      <div class="final">
+      <div class="final ${alive.some((p) => p.id === S.me) ? "won" : "lost"}">
+        ${VAULT_SVG.replace('class="vault"', 'class="vault shut"')}
         <div class="final-head">${T("game_over")}</div>
-        <h2>${T("survivors")}: ${alive.length}</h2>
-        <p>${esc(S.catastrophe ? S.catastrophe.title : "")}, ${esc(S.bunker ? S.bunker.duration : "")}</p>
+        <h2>${alive.some((p) => p.id === S.me) ? T("ph_end_win") : T("ph_end_lose")}</h2>
+        <p>${T("survivors")}: <b>${alive.length}</b> · ${esc(S.catastrophe ? S.catastrophe.title : "")}, ${esc(S.bunker ? S.bunker.duration : "")}</p>
       </div>
       ${alive.map((p) => dossier(p, { finished: true })).join("")}
       ${out.length ? `<div class="section-label">${T("eliminated_list")}: ${out.length}</div>` : ""}
@@ -861,6 +1186,12 @@
     const act = el.dataset.act;
     haptic();
     switch (act) {
+      case "sound":
+        soundOn = !soundOn;
+        try { localStorage.setItem("bunker_sound", soundOn ? "on" : "off"); } catch (_) {}
+        if (soundOn) play("chat");
+        render();
+        break;
       case "lang":
         lang = el.dataset.lang;
         localStorage.setItem("bunker_lang", lang);
@@ -870,7 +1201,21 @@
         else if (!gotFirstState) renderConnecting();
         else render();
         break;
-      case "create": { const n = readNick(); if (n) send({ type: "create", name: n }); break; }
+      case "create": {
+        const n = readNick();
+        if (!n) break;
+        if (canCreate()) send({ type: "create", name: n });
+        else showPaywall();
+        break;
+      }
+      case "buy": {
+        if (!readNick()) { modalEl.classList.add("hidden"); break; }
+        el.disabled = true;
+        el.textContent = T("pay_wait");
+        send({ type: "buy" });
+        setTimeout(resetBuyBtn, 8000);
+        break;
+      }
       case "join": {
         const code = (document.getElementById("code").value || "").trim().toUpperCase();
         if (!code) { document.getElementById("code").focus(); break; }
@@ -903,12 +1248,15 @@
       case "leave": confirmBox(T("leave_confirm"), () => send({ type: "leave" })); break;
       case "start": send({ type: "start" }); break;
       case "kick": send({ type: "kick", target: Number(el.dataset.id) }); break;
-      case "reveal": send({ type: "reveal", attr: el.dataset.attr }); break;
+      case "reveal": play("reveal"); send({ type: "reveal", attr: el.dataset.attr }); break;
       case "start_vote": send({ type: "start_vote" }); break;
       case "end_vote": send({ type: "end_vote" }); break;
-      case "vote": send({ type: "vote", target: Number(el.dataset.id) }); break;
-      case "tab": tab = el.dataset.tab; render(); break;
-      case "close-modal": modalEl.classList.add("hidden"); break;
+      case "vote": play("vote"); send({ type: "vote", target: Number(el.dataset.id) }); break;
+      case "tab": tab = el.dataset.tab; render(); window.scrollTo({ top: 0 }); break;
+      case "close-modal":
+        modalEl.classList.add("hidden");
+        if (pendingHerald) { const h = pendingHerald; pendingHerald = null; setTimeout(() => announce(...h), 150); }
+        break;
       case "reload": location.reload(); break;
       case "use-special": openSpecialPicker(); break;
       case "special-target": {

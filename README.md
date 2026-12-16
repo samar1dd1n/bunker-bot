@@ -40,6 +40,9 @@ webapp/
 
 ## 2. Serverga o'rnatish (Docker)
 
+> To'liq qadamma-qadam qo'llanma: **[DEPLOY.md](DEPLOY.md)** (Nginx, SSL, yangilash, zaxira nusxa, muammolar).
+
+
 ```bash
 unzip bunker-bot.zip && cd bunker-bot
 cp .env.example .env
@@ -121,3 +124,13 @@ Barcha kartalar `app/game/cards.py` faylida. Har bir element 3 tilda yoziladi: `
 - Maxsus kartalar, masalan "boshqa o'yinchi bilan sog'liq kartasini almashtirish"
 - Raund uchun taymer
 - Statistika va reytingni saqlash uchun Redis yoki PostgreSQL. Bu bir nechta worker ishlatish imkonini ham beradi.
+
+## ⭐ To'lov (Telegram Stars)
+
+- Xona ochish: **24 soatga 20 ⭐**, shu vaqt ichida cheksiz xona. Do'stlar **bepul** qo'shiladi.
+- Har bir yangi foydalanuvchining **birinchi xonasi bepul** (`FREE_FIRST_ROOM=false` — o'chirish).
+- Stars yetmasa, foydalanuvchi to'lov oynasining o'zida sotib oladi.
+- To'lovlar `data/bunker.db` faylida saqlanadi (server qayta ishga tushsa ham yo'qolmaydi). Bu papka gitga yuklanmaydi.
+- `.env`: `PASS_PRICE_STARS`, `PASS_HOURS`, `ADMIN_IDS` (sizning Telegram ID), `SUPPORT_CHAT_ID` (murojaatlar guruhi, ixtiyoriy), `AUTO_REFUND`.
+- Admin buyruqlari: `/stats` — daromad; `/refund TO'LOV_ID` — pulni qaytarish. Foydalanuvchilar uchun `/paysupport`: bot to'lovni o'zi tekshiradi, xona ochmagan odamga pulni o'zi qaytaradi, qolgan savollar bot ichida admin'ga keladi — Reply qilib javob berasiz.
+- Telegram'da sinash: avval `PASS_PRICE_STARS=1` qilib o'zingiz to'lab ko'ring, keyin `/refund` bilan qaytaring.

@@ -7,7 +7,7 @@ import time
 
 from fastapi import WebSocket
 
-from . import config
+from . import analytics, config, payments
 from .game.engine import GameError, Room, new_code
 
 log = logging.getLogger("bunker.hub")
@@ -32,6 +32,17 @@ class Conn:
         self.user = user
         self.lang = user.get("lang") if user.get("lang") in ("uz", "ru", "en") else "uz"
         self.last_chat = 0.0
+        # Spamdan himoya: 10 soniyada 60 tadan ortiq buyruq yuborilsa, ortiqchasi rad etiladi
+        self.window_start = 0.0
+        self.window_count = 0
+        self.last_buy = 0.0
+
+    def allow(self) -> bool:
+        now = time.time()
+        if now - self.window_start > 10:
+            self.window_start, self.window_count = now, 0
+        self.window_count += 1
+        return self.window_count <= 60
 
 
 class Hub:
@@ -51,6 +62,7 @@ class Hub:
             except Exception:
                 pass
         self.conns[uid] = conn
+        analytics.track(uid, "app_open")
         task = self._offline_tasks.pop(uid, None)
         if task:
             task.cancel()
@@ -62,6 +74,14 @@ class Hub:
             await self.broadcast(room)
         else:
             await self.send(uid, {"type": "state", "data": None})
+        await self.send_access(uid)
+
+    async def send_access(self, uid: int):
+        """Xona ochish ruxsati holatini (to'lov, bepul xona) Mini App'ga yuboradi."""
+        try:
+            await self.send(uid, payments.access_info(uid))
+        except Exception:
+            log.exception("access info")
 
     async def disconnect(self, conn: Conn):
         uid = conn.user["id"]
@@ -140,6 +160,8 @@ class Hub:
     async def handle(self, conn: Conn, msg: dict):
         uid = conn.user["id"]
         t = msg.get("type")
+        if not conn.allow():
+            raise GameError("too_fast")
         if t in ("create", "join", "rename") and msg.get("name") is not None and not clean_name(msg.get("name")):
             raise GameError("bad_name")
         name = clean_name(msg.get("name")) or conn.user["name"][:20]
@@ -156,7 +178,34 @@ class Hub:
             await self.send(uid, {"type": "pong"})
             return
 
+        if t == "track":
+            if msg.get("event") in analytics.CLIENT_EVENTS:
+                analytics.track(uid, msg["event"])
+            return
+
+        if t == "buy":
+            # To'lov oynasini tez-tez yaratish Telegram limitiga urilmasin
+            if time.time() - conn.last_buy < 3:
+                raise GameError("too_fast")
+            conn.last_buy = time.time()
+            analytics.track(uid, "buy_click")
+            try:
+                link = await payments.create_invoice_link(uid, conn.lang)
+            except Exception as e:
+                log.warning("invoice yaratib bo'lmadi: %s", e)
+                raise GameError("pay_unavailable")
+            await self.send(uid, {"type": "invoice", "link": link})
+            return
+
+        if t == "access":
+            await self.send_access(uid)
+            return
+
         if t == "create":
+            if not payments.consume_create(uid):
+                await self.send_access(uid)
+                analytics.track(uid, "paywall")
+                raise GameError("need_pass")
             await self._leave(uid)
             code = new_code(self.rooms)
             room = Room(code=code, host_id=uid,
@@ -165,7 +214,10 @@ class Hub:
             self.rooms[code] = room
             self.user_room[uid] = code
             log.info("room %s created by %s", code, uid)
+            analytics.track(uid, "room_create", count=False)
+            analytics.bump("room", uid)
             await self.broadcast(room)
+            await self.send_access(uid)
             return
 
         if t == "join":
@@ -179,6 +231,8 @@ class Hub:
             room.join(uid, name)
             self.user_room[uid] = code
             log.info("room %s: %s kirdi (%d kishi)", code, room.players[uid].name, len(room.players))
+            if room.host_id != uid:
+                analytics.track(uid, "room_join")
             await self.broadcast(room)
             return
 
@@ -209,6 +263,9 @@ class Hub:
         if t == "start":
             room.start(uid)
             log.info("room %s: o'yin boshlandi, %d o'yinchi, %d joy", room.code, len(room.players), room.seats)
+            for pid in room.players:
+                analytics.track(pid, "game_play")
+            analytics.bump("game", room.host_id)
         elif t == "reveal":
             room.reveal(uid, str(msg.get("attr")))
         elif t == "start_vote":
@@ -231,9 +288,27 @@ class Hub:
         await self.broadcast(room)
 
     # ---------- eski xonalarni tozalash ----------
+    def online_snapshot(self) -> dict:
+        """Hozir Mini App'ni ochib turganlar: o'yinda, lobbida yoki bosh ekranda."""
+        in_game = lobby = 0
+        rooms_game = rooms_lobby = 0
+        for room in self.rooms.values():
+            on = sum(1 for uid, p in room.players.items() if uid in self.conns and p.online)
+            if not on:
+                continue
+            if room.phase in ("reveal", "vote"):
+                in_game += on; rooms_game += 1
+            else:
+                lobby += on; rooms_lobby += 1
+        total = len(self.conns)
+        return {"total": total, "in_game": in_game, "lobby": lobby,
+                "home": max(0, total - in_game - lobby),
+                "rooms": rooms_game + rooms_lobby, "rooms_game": rooms_game, "rooms_lobby": rooms_lobby}
+
     async def cleanup_loop(self):
         while True:
             await asyncio.sleep(60)
+            analytics.record_online(len(self.conns))
             now = time.time()
             limit = now - config.ROOM_TTL_HOURS * 3600
             for code, room in list(self.rooms.items()):

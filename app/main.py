@@ -30,8 +30,11 @@ async def run_bot():
 
     from .bot import create_dispatcher, setup_bot
 
+    from . import payments
+
     bot = Bot(config.BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
     state["bot"] = bot
+    payments.bot = bot
     try:
         delay = 3
         while True:
@@ -47,7 +50,9 @@ async def run_bot():
                 await asyncio.sleep(delay)
                 delay = min(delay * 2, 60)
         log.info("Bot @%s ishga tushdi", state["bot_username"])
-        await create_dispatcher().start_polling(bot, handle_signals=False)
+        dp = create_dispatcher()
+        # pre_checkout_query va to'lov xabarlari ham kelishi uchun
+        await dp.start_polling(bot, handle_signals=False, allowed_updates=dp.resolve_used_update_types())
     finally:
         await bot.session.close()
 
@@ -55,6 +60,14 @@ async def run_bot():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     tasks = [asyncio.create_task(hub.cleanup_loop())]
+    # Serverga qo'yishdagi eng ko'p uchraydigan xatolar haqida ogohlantirish
+    if config.BOT_TOKEN and config.DEV_MODE:
+        log.warning("⚠️  DEV_MODE=true! Serverda xavfli: har kim boshqa odam nomidan kira oladi. .env da DEV_MODE=false qiling.")
+    if config.BOT_TOKEN and not config.WEBAPP_URL.startswith("https://"):
+        log.warning("⚠️  WEBAPP_URL https:// bilan boshlanmaydi — Telegram Mini App'ni ochmaydi.")
+    if config.BOT_TOKEN and config.PAYMENTS_ENABLED and not config.ADMIN_IDS:
+        log.warning("⚠️  ADMIN_IDS bo'sh — /stats, /refund va murojaatlar ishlamaydi.")
+    log.info("Ma'lumotlar bazasi: %s/bunker.db", config.DATA_DIR)
     if config.BOT_TOKEN:
         tasks.append(asyncio.create_task(run_bot()))
     else:
@@ -110,14 +123,18 @@ async def admin_set_url(request: Request):
     return {"ok": True}
 
 
-_clientlog_count = {"n": 0}
+_clientlog = {"minute": 0, "n": 0}
 
 
 @app.post("/api/clientlog")
 async def client_log(request: Request):
-    """Telefondagi Mini App xatolari shu yerga keladi va terminalda ko'rinadi."""
-    _clientlog_count["n"] += 1
-    if _clientlog_count["n"] > 2000:
+    """Telefondagi Mini App xatolari shu yerga keladi va terminalda ko'rinadi (daqiqasiga 60 tagacha)."""
+    import time as _t
+    minute = int(_t.time() // 60)
+    if _clientlog["minute"] != minute:
+        _clientlog.update(minute=minute, n=0)
+    _clientlog["n"] += 1
+    if _clientlog["n"] > 60:
         return {"ok": False}
     body = (await request.body())[:600]
     try:

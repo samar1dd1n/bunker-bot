@@ -257,11 +257,13 @@ class Room:
         self._event("revealed", name=p.name, attr=attr)
         self.touch()
 
+    def waiting_reveal(self) -> list[Player]:
+        """Hali karta ochmagan ONLAYN o'yinchilar. Oflaynlar kutilmaydi."""
+        return [p for p in self.alive_players()
+                if p.online and not p.revealed_this_round and len(p.revealed) < len(C.ATTRIBUTES)]
+
     def all_revealed(self) -> bool:
-        return all(
-            p.revealed_this_round or len(p.revealed) == len(C.ATTRIBUTES)
-            for p in self.alive_players()
-        )
+        return not self.waiting_reveal()
 
     # ---------- ovoz berish ----------
     def _voters(self) -> list[Player]:
@@ -277,6 +279,8 @@ class Room:
         self._require_host(user_id)
         if self.phase != "reveal":
             raise GameError("wrong_phase")
+        if not self.all_revealed():
+            raise GameError("not_all_revealed")
         self.phase = "vote"
         self.revote = False
         self.vote_candidates = [p.id for p in self.alive_players() if p.id not in self.immune] \
